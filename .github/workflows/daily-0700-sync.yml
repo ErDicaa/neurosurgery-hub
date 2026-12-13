@@ -1,0 +1,30 @@
+name: Daily 07:00 Europe/Rome Briefing Sync
+
+on:
+  schedule:
+    # Runs at 05:00 UTC (07:00 CEST summer) and 06:00 UTC (07:00 CET winter)
+    - cron: "0 5 * * *"
+    - cron: "0 6 * * *"
+  workflow_dispatch:
+
+jobs:
+  trigger-morning-briefing:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check Europe/Rome local hour (07:00)
+        id: tzcheck
+        run: |
+          ROME_HOUR=$(TZ="Europe/Rome" date +%H)
+          echo "Current Europe/Rome hour: $ROME_HOUR"
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] || [ "$ROME_HOUR" = "07" ]; then
+            echo "should_run=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "should_run=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Trigger Neurosurgery Hub 07:00 Sync
+        if: steps.tzcheck.outputs.should_run == 'true'
+        run: |
+          curl --fail --silent --show-error -X POST \
+            -H "x-cron-secret: ${{ secrets.CRON_SECRET }}" \
+            "${{ secrets.APP_BASE_URL }}/api/cron/daily-sync"

@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80" fill="none" role="img" aria-label="Neurosurgery Hub">
+  <defs>
+    <linearGradient id="apple-bg" x1="40" y1="0" x2="40" y2="80" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#2C2C2E"/>
+      <stop offset="100%" stop-color="#141416"/>
+    </linearGradient>
+    <linearGradient id="apple-blue" x1="40" y1="24" x2="40" y2="56" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#409CFF"/>
+      <stop offset="100%" stop-color="#0A84FF"/>
+    </linearGradient>
+  </defs>
+  <!-- macOS / iOS continuous squircle icon -->
+  <rect x="2" y="2" width="76" height="76" rx="18" fill="url(#apple-bg)" stroke="#FFFFFF" stroke-opacity="0.12" stroke-width="1"/>
+  <!-- Pure geometric hemisphere curves (SF Symbols weight) -->
+  <path d="M36.5 22C30.8 22 26.5 25.8 25.4 30.8C22 32.3 20.2 36 21 40C19.8 44 21.8 48.6 25.6 50.8C27 55.2 31.2 58 36.5 58" stroke="#F5F5F7" stroke-width="2.4" stroke-linecap="round"/>
+  <path d="M43.5 22C49.2 22 53.5 25.8 54.6 30.8C58 32.3 59.8 36 59 40C60.2 44 58.2 48.6 54.4 50.8C53 55.2 48.8 58 43.5 58" stroke="#F5F5F7" stroke-width="2.4" stroke-linecap="round"/>
+  <!-- Minimal inner sulci -->
+  <path d="M30 33.5C32.5 33.5 34.2 35.2 34.2 37.4M29 45.5C31.8 45.2 33.8 43.8 34.6 42" stroke="#F5F5F7" stroke-opacity="0.55" stroke-width="1.8" stroke-linecap="round"/>
+  <path d="M50 33.5C47.5 33.5 45.8 35.2 45.8 37.4M51 45.5C48.2 45.2 46.2 43.8 45.4 42" stroke="#F5F5F7" stroke-opacity="0.55" stroke-width="1.8" stroke-linecap="round"/>
+  <!-- Precision central hub node in Apple System Blue -->
+  <circle cx="40" cy="40" r="4.5" fill="url(#apple-blue)"/>
+</svg>

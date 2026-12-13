@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: neurosurgery-hub
+    runtime: docker
+    plan: free
+    envVars:
+      - key: DATABASE_URL
+        value: sqlite:///./neurosurgery_hub.db
+      - key: APP_TIMEZONE
+        value: Europe/Rome
+      - key: DAILY_SYNC_HOUR
+        value: "7"
+      - key: DAILY_SYNC_MINUTE
+        value: "0"
+      - key: CRON_SECRET
+        generateValue: true

@@ -1,0 +1,373 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#000000" />
+  <meta name="description" content="Neurosurgery Hub — Daily 07:00 Adult Neurosurgery Briefing & Landmark Archive." />
+  <title>Neurosurgery Hub</title>
+  <link rel="icon" type="image/svg+xml" href="/static/icons/logo.svg?v=3" />
+  <link rel="manifest" href="/manifest.webmanifest" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/css/styles.css?v=3" />
+</head>
+<body>
+  <!-- Apple-style Translucent Navigation -->
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a href="#briefing" class="brand" data-nav="briefing">
+        <img src="/static/icons/logo.svg?v=3" alt="Neurosurgery Hub" class="brand-logo" />
+        <div class="brand-text">
+          <span class="brand-name">Neurosurgery Hub</span>
+          <span class="brand-sub">Daily 07:00 Briefing</span>
+        </div>
+      </a>
+
+      <nav class="main-nav" aria-label="Primary navigation">
+        <button class="nav-btn active" data-tab="briefing">Briefing</button>
+        <button class="nav-btn" data-tab="landmarks">Landmarks</button>
+        <button class="nav-btn" data-tab="library">
+          Library <span class="nav-count" id="nav-saved-count">0</span>
+        </button>
+        <button class="nav-btn" data-tab="digest">07:00 Digest</button>
+      </nav>
+
+      <div class="topbar-actions">
+        <button id="install-app-btn" class="btn-secondary btn-sm" title="Install Neurosurgery Hub on PC or phone">Install App</button>
+        <button id="theme-toggle" class="icon-btn" title="Switch Dark / Light appearance" aria-label="Toggle appearance">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="5"></circle>
+            <line x1="12" y1="1" x2="12" y2="3"></line>
+            <line x1="12" y1="21" x2="12" y2="23"></line>
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line>
+            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line>
+            <line x1="1" y1="12" x2="3" y2="12"></line>
+            <line x1="21" y1="12" x2="23" y2="12"></line>
+            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line>
+            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line>
+          </svg>
+        </button>
+        <button id="auth-open-btn" class="btn-secondary btn-sm">Sign In</button>
+        <div id="user-pill" class="user-pill hidden">
+          <span id="user-pill-name"></span>
+          <button id="logout-btn" class="link-btn">Sign Out</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="container">
+
+    <!-- ==================== TAB 1: MORNING BRIEFING ==================== -->
+    <section id="view-briefing" class="view active">
+      <div class="edition-banner">
+        <div class="edition-left">
+          <div class="edition-kicker">
+            <span class="live-pulse"></span>
+            <span id="edition-date-label">Morning Edition</span>
+            <span class="sep">&middot;</span>
+            <span>Updated daily at 07:00 CET</span>
+          </div>
+          <h1 class="page-title">Morning Briefing.</h1>
+          <p class="page-subtitle">
+            The most relevant adult neurosurgery research from PubMed, Europe PMC, and OpenAlex. Click any paper for an instant summary and conclusions.
+          </p>
+        </div>
+        <div class="edition-right">
+          <span class="sync-meta-value" id="last-sync-label"></span>
+          <button id="sync-now-btn" class="btn-primary">Refresh</button>
+        </div>
+      </div>
+
+      <div class="controls-bar">
+        <div class="segmented-control" role="tablist" aria-label="Time window">
+          <button class="seg-btn active" data-window="today">Today</button>
+          <button class="seg-btn" data-window="yesterday">Yesterday</button>
+          <button class="seg-btn" data-window="week">Last Week</button>
+          <button class="seg-btn" data-window="month">Last Month</button>
+        </div>
+
+        <div class="controls-right">
+          <div class="search-box">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input type="text" id="briefing-search" placeholder="Search papers, journals..." />
+          </div>
+
+          <select id="study-type-filter" class="select-input" aria-label="Study design filter">
+            <option value="All">All Study Types</option>
+            <option value="RCT">RCT</option>
+            <option value="Clinical Guideline">Clinical Guideline</option>
+            <option value="Meta-Analysis / Review">Meta-Analysis / Review</option>
+            <option value="Multicenter / Prospective">Multicenter / Prospective</option>
+            <option value="Operative / Technical">Operative / Technical</option>
+            <option value="Clinical Trial">Clinical Trial</option>
+            <option value="Original Study">Original Study</option>
+          </select>
+
+          <select id="briefing-sort" class="select-input" aria-label="Sort articles">
+            <option value="relevance">Top Relevance</option>
+            <option value="date">Most Recent</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="pills-row" id="briefing-subspecialty-pills"></div>
+      <div id="briefing-notice" class="notice-banner hidden"></div>
+      <div id="top-story-container"></div>
+
+      <div class="section-header-row" id="feed-header-row">
+        <h2 class="section-heading">Latest Publications</h2>
+        <span class="mono-muted" id="briefing-count-label"></span>
+      </div>
+      <div id="briefing-feed" class="article-grid"></div>
+    </section>
+
+    <!-- ==================== TAB 2: LANDMARK ARCHIVE ==================== -->
+    <section id="view-landmarks" class="view">
+      <div class="landmark-hero">
+        <div class="edition-kicker">
+          <span>OpenAlex &middot; PubMed &middot; Curated Milestones</span>
+        </div>
+        <h1 class="page-title">Landmark Archive.</h1>
+        <p class="page-subtitle">
+          Search any neurosurgical topic to explore the foundational papers that shaped modern practice.
+        </p>
+
+        <form id="landmark-search-form" class="landmark-search-bar">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <input
+            type="text"
+            id="landmark-topic-input"
+            placeholder="Search topic (e.g., glioblastoma 5-ALA, aneurysm clipping vs coiling, cervical myelopathy)..."
+          />
+          <button type="submit" class="btn-primary">Search</button>
+        </form>
+
+        <div class="quick-topics">
+          <span class="quick-label">Suggested:</span>
+          <button class="topic-chip" data-topic="glioblastoma temozolomide">Glioblastoma</button>
+          <button class="topic-chip" data-topic="ruptured intracranial aneurysm clipping coiling">Ruptured Aneurysm</button>
+          <button class="topic-chip" data-topic="deep brain stimulation parkinson">DBS Parkinson</button>
+          <button class="topic-chip" data-topic="cervical spondylotic myelopathy">Cervical Myelopathy</button>
+          <button class="topic-chip" data-topic="decompressive craniectomy traumatic brain injury">Decompressive Craniectomy</button>
+          <button class="topic-chip" data-topic="vestibular schwannoma">Vestibular Schwannoma</button>
+          <button class="topic-chip" data-topic="chronic subdural hematoma middle meningeal">Chronic SDH</button>
+          <button class="topic-chip" data-topic="meningioma resection simpson">Meningioma</button>
+          <button class="topic-chip" data-topic="">All Classics</button>
+        </div>
+      </div>
+
+      <div class="controls-bar">
+        <div class="segmented-control" id="era-control">
+          <button class="seg-btn active" data-era="all">All Eras</button>
+          <button class="seg-btn" data-era="classic">&lt;1990</button>
+          <button class="seg-btn" data-era="1990_2005">1990&ndash;2005</button>
+          <button class="seg-btn" data-era="2006_2015">2006&ndash;2015</button>
+          <button class="seg-btn" data-era="modern">2016+</button>
+        </div>
+
+        <div class="controls-right">
+          <select id="landmark-subspecialty-filter" class="select-input">
+            <option value="All">All Subspecialties</option>
+          </select>
+          <select id="landmark-sort" class="select-input">
+            <option value="landmark_score">Landmark Score</option>
+            <option value="citations">Total Citations</option>
+            <option value="year_asc">Chronological</option>
+            <option value="year_desc">Most Recent</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="landmark-timeline-wrap" class="timeline-card hidden">
+        <div class="timeline-header">
+          <span class="timeline-title">Historical Timeline</span>
+          <span class="mono-muted" id="landmark-mode-label"></span>
+        </div>
+        <div id="landmark-timeline" class="timeline-track"></div>
+      </div>
+
+      <div id="landmark-results" class="landmark-list"></div>
+    </section>
+
+    <!-- ==================== TAB 3: SAVED LIBRARY ==================== -->
+    <section id="view-library" class="view">
+      <div class="edition-banner">
+        <div class="edition-left">
+          <div class="edition-kicker"><span>Personal Reading List</span></div>
+          <h1 class="page-title">Saved Library.</h1>
+          <p class="page-subtitle" id="library-sync-subtitle">
+            Saved locally in your browser. Sign in optionally to sync collections across devices.
+          </p>
+        </div>
+        <div class="edition-right">
+          <button id="export-bibtex-btn" class="btn-secondary">Export BibTeX</button>
+          <button id="export-ama-btn" class="btn-secondary">Copy AMA</button>
+        </div>
+      </div>
+
+      <div class="library-toolbar">
+        <div class="pills-row" id="library-collection-pills"></div>
+        <div class="new-col-form">
+          <input type="text" id="new-collection-input" placeholder="New collection..." />
+          <button id="add-collection-btn" class="btn-secondary btn-sm">Add</button>
+        </div>
+      </div>
+
+      <div id="library-list" class="article-grid"></div>
+    </section>
+
+    <!-- ==================== TAB 4: DAILY 07:00 DIGEST ==================== -->
+    <section id="view-digest" class="view">
+      <div class="digest-layout">
+        <div class="digest-card">
+          <div class="edition-kicker">
+            <span class="live-pulse"></span>
+            <span>Delivered daily at 07:00 CET</span>
+          </div>
+          <h1 class="page-title">Morning Digest.</h1>
+          <p class="page-subtitle">
+            The top adult neurosurgery papers delivered to your inbox before morning rounds.
+          </p>
+
+          <form id="digest-form" class="digest-form">
+            <div class="form-group">
+              <label for="digest-name">Name (optional)</label>
+              <input type="text" id="digest-name" placeholder="e.g. Rossi" />
+            </div>
+            <div class="form-group">
+              <label for="digest-email">Email</label>
+              <input type="email" id="digest-email" required placeholder="surgeon@hospital.org" />
+            </div>
+            <div class="form-group">
+              <label>Subspecialties</label>
+              <div id="digest-subspecialty-checks" class="checkbox-grid"></div>
+            </div>
+            <button type="submit" class="btn-primary btn-full">Activate 07:00 Digest</button>
+            <div id="digest-feedback" class="form-feedback hidden"></div>
+          </form>
+        </div>
+
+        <div class="digest-preview-card">
+          <div class="preview-header">
+            <span class="mono-muted">Live Email Preview</span>
+            <button id="refresh-preview-btn" class="link-btn">Refresh</button>
+          </div>
+          <iframe id="digest-preview-frame" title="Morning Digest Email Preview" class="digest-iframe"></iframe>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="footer">
+    <div class="footer-inner">
+      <div><strong>Neurosurgery Hub</strong> &middot; Adult Neurosurgery</div>
+      <div>PubMed &middot; OpenAlex &middot; Europe PMC &middot; ClinicalTrials.gov</div>
+    </div>
+  </footer>
+
+  <!-- Apple Sheet: AI Summary Popup -->
+  <div id="ai-summary-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="ai-modal-article-title">
+    <div class="modal-backdrop" data-close-ai="true"></div>
+    <div class="modal-card ai-modal-card">
+      <div class="ai-modal-top">
+        <div class="ai-kicker">
+          <span>&#10022; Summary</span>
+          <span class="sep">&middot;</span>
+          <span id="ai-engine-label">Analyzing...</span>
+        </div>
+        <div class="ai-modal-controls">
+          <div class="lang-toggle" role="group" aria-label="Summary language">
+            <button class="lang-btn active" data-ai-lang="en">EN</button>
+            <button class="lang-btn" data-ai-lang="it">IT</button>
+          </div>
+          <button class="icon-btn" data-close-ai="true" aria-label="Close">&times;</button>
+        </div>
+      </div>
+
+      <h2 id="ai-modal-article-title" class="ai-article-title"></h2>
+      <div id="ai-modal-meta" class="article-meta"></div>
+
+      <div id="ai-summary-body"></div>
+
+      <div class="ai-modal-footer">
+        <div class="card-links" id="ai-modal-links"></div>
+        <button id="ai-copy-btn" class="btn-secondary btn-sm">Copy Summary</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Optional Auth Sheet -->
+  <div id="auth-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="auth-modal-title">
+    <div class="modal-backdrop" data-close-modal="true"></div>
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="auth-modal-title">Account</h2>
+        <button class="icon-btn" data-close-modal="true" aria-label="Close">&times;</button>
+      </div>
+      <p class="modal-desc">
+        Reading is always open without login. Sign in optionally to sync your Library across devices.
+      </p>
+
+      <div class="auth-tabs">
+        <button class="auth-tab active" data-auth-mode="login">Sign In</button>
+        <button class="auth-tab" data-auth-mode="register">Create Account</button>
+      </div>
+
+      <form id="auth-form" class="auth-form">
+        <div class="form-group hidden" id="auth-name-group">
+          <label for="auth-name">Full Name</label>
+          <input type="text" id="auth-name" placeholder="Dr. Elena Rossi" />
+        </div>
+        <div class="form-group">
+          <label for="auth-email">Email</label>
+          <input type="email" id="auth-email" required placeholder="name@institution.org" />
+        </div>
+        <div class="form-group">
+          <label for="auth-password">Password</label>
+          <input type="password" id="auth-password" required minlength="6" placeholder="Minimum 6 characters" />
+        </div>
+        <div id="auth-error" class="form-error hidden"></div>
+        <button type="submit" id="auth-submit-btn" class="btn-primary btn-full">Sign In</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Install App Guide Sheet (iOS / Desktop) -->
+  <div id="install-modal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="install-modal-title">
+    <div class="modal-backdrop" data-close-install="true"></div>
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 id="install-modal-title">Install Neurosurgery Hub</h2>
+        <button class="icon-btn" data-close-install="true" aria-label="Close">&times;</button>
+      </div>
+      <p class="modal-desc">
+        Install Neurosurgery Hub as a standalone app on your iPhone, Android, Mac, or PC — no App Store required.
+      </p>
+      <div class="ai-block">
+        <div class="ai-block-label">iPhone &amp; iPad (Safari)</div>
+        <p>Tap the <strong>Share</strong> icon in Safari, then choose <strong>Add to Home Screen</strong>.</p>
+      </div>
+      <div class="ai-block">
+        <div class="ai-block-label">Android &amp; Desktop (Chrome / Edge)</div>
+        <p>Click the <strong>Install icon</strong> in the browser address bar or open browser menu &rarr; <strong>Install Neurosurgery Hub</strong>.</p>
+      </div>
+      <button class="btn-primary btn-full" data-close-install="true">Got it</button>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="/static/js/app.js?v=4"></script>
+</body>
+</html>
