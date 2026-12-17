@@ -55,23 +55,23 @@ def build_digest_html(articles: list[Article], edition_date: date, recipient_nam
         )
 
     return f"""<!DOCTYPE html>
-<html lang="en">
-<head><meta charset="utf-8"><title>Neurosurgery Hub — 07:00 Morning Briefing</title></head>
-<body style="margin:0;padding:24px;background:#070B14;color:#F8FAFC;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;">
+<html lang="it">
+<head><meta charset="utf-8"><title>Caffè e Giro Sulcale — Briefing delle 07:00</title></head>
+<body style="margin:0;padding:24px;background:#110E0C;color:#F5EFE6;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;">
   <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:640px;margin:0 auto;">
     <tr>
-      <td style="padding:20px 0;border-bottom:1px solid #1E293B;">
-        <div style="font-size:11px;letter-spacing:0.14em;color:#38BDF8;font-weight:700;">NEUROSURGERY HUB &middot; 07:00 CET EDITION</div>
-        <h1 style="margin:6px 0 4px;font-size:24px;color:#F8FAFC;">Adult Neurosurgery Morning Briefing</h1>
-        <div style="font-size:13px;color:#94A3B8;">{escape(greeting)} &mdash; {escape(date_label)}</div>
+      <td style="padding:20px 0;border-bottom:1px solid #2D2621;">
+        <div style="font-size:11px;letter-spacing:0.14em;color:#D9A46C;font-weight:700;">CAFFÈ E GIRO SULCALE &middot; EDIZIONE 07:00 CET</div>
+        <h1 style="margin:6px 0 4px;font-size:24px;color:#F5EFE6;">Briefing Neurochirurgico del Mattino</h1>
+        <div style="font-size:13px;color:#ABA095;">{escape(greeting)} &mdash; {escape(date_label)}</div>
       </td>
     </tr>
     <tr><td style="height:18px;"></td></tr>
     {''.join(cards_html)}
     <tr>
-      <td style="padding:18px 0;text-align:center;border-top:1px solid #1E293B;font-size:12px;color:#64748B;">
-        <a href="{escape(settings.app_base_url)}" style="color:#38BDF8;text-decoration:none;font-weight:600;">Open Neurosurgery Hub</a>
-        &nbsp;&middot;&nbsp; Curated daily at 07:00 Europe/Rome from PubMed, Europe PMC, OpenAlex &amp; ClinicalTrials.gov
+      <td style="padding:18px 0;text-align:center;border-top:1px solid #2D2621;font-size:12px;color:#857A70;">
+        <a href="{escape(settings.app_base_url)}" style="color:#D9A46C;text-decoration:none;font-weight:600;">Apri Caffè e Giro Sulcale</a>
+        &nbsp;&middot;&nbsp; Aggiornato ogni mattina alle 07:00 Europe/Rome da PubMed, Europe PMC, OpenAlex &amp; ClinicalTrials.gov
       </td>
     </tr>
   </table>
@@ -115,7 +115,7 @@ async def send_daily_digests(db: Session) -> dict[str, int]:
                     json={
                         "from": settings.resend_from_email,
                         "to": [sub.email],
-                        "subject": f"Neurosurgery Hub · 07:00 Briefing ({edition_date.strftime('%b %d')})",
+                        "subject": f"Caffè e Giro Sulcale · Briefing 07:00 ({edition_date.strftime('%d/%m')})",
                         "html": html,
                     },
                 )

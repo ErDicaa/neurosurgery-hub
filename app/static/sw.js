@@ -1,9 +1,9 @@
-const CACHE_NAME = 'nsgy-hub-v4';
+const CACHE_NAME = 'giro-sulcale-v5';
 const SHELL_ASSETS = [
   '/',
-  '/static/css/styles.css',
-  '/static/js/app.js',
-  '/static/icons/logo.svg',
+  '/static/css/styles.css?v=5',
+  '/static/js/app.js?v=5',
+  '/static/icons/logo.jpg?v=5',
   '/static/manifest.webmanifest'
 ];
 
@@ -28,19 +28,6 @@ self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
 
   if (url.pathname.startsWith('/api/briefing')) {
-    event.respondWith(
-      fetch(event.request)
-        .then((res) => {
-          const clone = res.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
-          return res;
-        })
-        .catch(() => caches.match(event.request))
-    );
-    return;
-  }
-
-  if (SHELL_ASSETS.includes(url.pathname)) {
     event.respondWith(
       fetch(event.request)
         .then((res) => {

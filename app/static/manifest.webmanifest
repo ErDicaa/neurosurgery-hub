@@ -1,17 +1,17 @@
 {
-  "name": "Neurosurgery Hub",
-  "short_name": "NSGY Hub",
-  "description": "Daily 07:00 Adult Neurosurgery Morning Briefing & Landmark Papers Archive",
+  "name": "Caffè e Giro Sulcale",
+  "short_name": "Giro Sulcale",
+  "description": "Caffè e Giro Sulcale — Briefing Neurochirurgico delle 07:00 & Archivio Landmark",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#070B14",
-  "theme_color": "#070B14",
+  "background_color": "#110E0C",
+  "theme_color": "#110E0C",
   "orientation": "portrait-primary",
   "icons": [
     {
-      "src": "/static/icons/logo.svg",
-      "sizes": "any",
-      "type": "image/svg+xml",
+      "src": "/static/icons/logo.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg",
       "purpose": "any maskable"
     }
   ]

@@ -93,9 +93,9 @@ async def lifespan(_app: FastAPI):
 
 
 app = FastAPI(
-    title="Neurosurgery Hub",
-    version="1.0.0",
-    description="Daily 07:00 Adult Neurosurgery Briefing & Landmark Papers Archive",
+    title="Caffè e Giro Sulcale",
+    version="2.0.0",
+    description="Caffè e Giro Sulcale — Briefing Neurochirurgico delle 07:00 & Archivio Landmark",
     lifespan=lifespan,
 )
 
@@ -129,13 +129,15 @@ class DigestSubscribePayload(BaseModel):
 
 class AISummaryPayload(BaseModel):
     title: str = Field(..., min_length=2, max_length=800)
-    abstract: str = Field(default="", max_length=12000)
+    abstract: str = Field(default="", max_length=15000)
     journal: str = Field(default="", max_length=255)
     study_type: str = Field(default="", max_length=128)
     subspecialty: str = Field(default="", max_length=128)
     authors: str = Field(default="", max_length=500)
     year_or_date: str = Field(default="", max_length=64)
-    lang: str = Field(default="en", pattern="^(en|it)$")
+    pmid: str = Field(default="", max_length=32)
+    doi: str = Field(default="", max_length=255)
+    lang: str = Field(default="it", pattern="^(en|it)$")
 
 
 # ---------------------------------------------------------------------------
@@ -204,7 +206,7 @@ def get_meta(db: Session = Depends(get_db)):
     last_run = db.query(SyncRun).order_by(SyncRun.started_at.desc()).first()
     total_articles = db.query(func.count(Article.id)).scalar() or 0
     return {
-        "app_name": "Neurosurgery Hub",
+        "app_name": "Caffè e Giro Sulcale",
         "scope": "Adult Neurosurgery",
         "timezone": settings.app_timezone,
         "daily_sync_time": f"{settings.daily_sync_hour:02d}:{settings.daily_sync_minute:02d}",
@@ -366,7 +368,7 @@ def get_morning_briefing(
 # ---------------------------------------------------------------------------
 @app.post("/api/ai-summary")
 async def get_ai_summary(body: AISummaryPayload):
-    """Generate a structured clinical summary for the in-app AI popup modal."""
+    """Generate a complete 5-section clinical summary in Italian (default) or English."""
     return await generate_article_ai_summary(
         title=body.title,
         abstract=body.abstract,
@@ -375,6 +377,8 @@ async def get_ai_summary(body: AISummaryPayload):
         subspecialty=body.subspecialty,
         authors=body.authors,
         year_or_date=body.year_or_date,
+        pmid=body.pmid,
+        doi=body.doi,
         lang=body.lang,
     )
 

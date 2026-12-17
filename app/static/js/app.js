@@ -1,4 +1,4 @@
-/* Neurosurgery Hub — Apple HIG Frontend Controller (v3) */
+/* Caffè e Giro Sulcale — Editorial Frontend Controller (v5, Default Italian Complete AI Summary) */
 
 const SUBSPECIALTIES = [
   "Neuro-Oncology",
@@ -28,17 +28,24 @@ const state = {
   landmarkEra: "all",
   landmarkSort: "landmark_score",
   landmarkLoaded: false,
-  collections: ["Saved Reading", "Journal Club", "Operative Pearls"],
+  collections: ["Da Leggere", "Journal Club", "Perle Chirurgiche"],
   activeCollection: "All",
   bookmarks: {},
   authMode: "login",
   aiItem: null,
-  aiLang: "en",
+  aiLang: "it", // Default Italian!
   aiLastSummary: null,
 };
 
 const $ = (sel) => document.querySelector(sel);
 const $$ = (sel) => Array.from(document.querySelectorAll(sel));
+
+let deferredInstallPrompt = null;
+
+window.addEventListener("beforeinstallprompt", (e) => {
+  e.preventDefault();
+  deferredInstallPrompt = e;
+});
 
 /* ---------------- Initialization ---------------- */
 document.addEventListener("DOMContentLoaded", async () => {
@@ -52,13 +59,6 @@ document.addEventListener("DOMContentLoaded", async () => {
   await loadBriefing();
   renderLibrary();
   refreshDigestPreview();
-});
-
-let deferredInstallPrompt = null;
-
-window.addEventListener("beforeinstallprompt", (e) => {
-  e.preventDefault();
-  deferredInstallPrompt = e;
 });
 
 function initTheme() {
@@ -106,7 +106,7 @@ function bindEvents() {
       deferredInstallPrompt.prompt();
       const { outcome } = await deferredInstallPrompt.userChoice;
       deferredInstallPrompt = null;
-      if (outcome === "accepted") showToast("Neurosurgery Hub installed.");
+      if (outcome === "accepted") showToast("Caffè e Giro Sulcale installata!");
     } else {
       $("#install-modal").classList.remove("hidden");
     }
@@ -153,19 +153,19 @@ function bindEvents() {
   $("#sync-now-btn").addEventListener("click", async () => {
     const btn = $("#sync-now-btn");
     btn.disabled = true;
-    btn.textContent = "Syncing...";
+    btn.textContent = "Aggiorno...";
     try {
       const res = await fetch("/api/sync?days_back=30", { method: "POST" });
       const data = await res.json();
-      showToast(`Updated: ${data.articles_saved} new articles.`);
+      showToast(`Aggiornato: ${data.articles_saved} nuovi articoli.`);
       await loadMeta();
       await loadBriefing();
       refreshDigestPreview();
     } catch {
-      showToast("Sync failed. Check connection.");
+      showToast("Aggiornamento non riuscito. Controlla la connessione.");
     } finally {
       btn.disabled = false;
-      btn.textContent = "Refresh";
+      btn.textContent = "Aggiorna";
     }
   });
 
@@ -247,11 +247,13 @@ function switchTab(tab) {
   if (tab === "digest") refreshDigestPreview();
 }
 
-/* ---------------- Focused AI Summary Popup ---------------- */
+/* ---------------- Complete 5-Section AI Summary Popup ---------------- */
 function openAiSummary(item) {
   state.aiItem = item;
   state.aiLastSummary = null;
-  $("#ai-modal-article-title").textContent = item.title || "Untitled Article";
+  $("#ai-modal-article-title").textContent = item.title || "Articolo";
+  $("#ai-modal-original-title").classList.add("hidden");
+
   const dateOrYear = item.published_date ? formatDate(item.published_date) : item.year || "";
   $("#ai-modal-meta").innerHTML = `
     <span class="journal-name">${escapeHtml(item.journal || "")}</span>
@@ -262,9 +264,10 @@ function openAiSummary(item) {
   const links = [];
   if (item.pubmed_url) links.push(`<a class="ext-link" href="${escapeHtml(item.pubmed_url)}" target="_blank" rel="noopener">PubMed &nearr;</a>`);
   if (item.doi_url) links.push(`<a class="ext-link" href="${escapeHtml(item.doi_url)}" target="_blank" rel="noopener">DOI &nearr;</a>`);
-  if (item.oa_url) links.push(`<a class="ext-link" href="${escapeHtml(item.oa_url)}" target="_blank" rel="noopener">Full Text &nearr;</a>`);
+  if (item.oa_url) links.push(`<a class="ext-link" href="${escapeHtml(item.oa_url)}" target="_blank" rel="noopener">Testo Completo &nearr;</a>`);
   $("#ai-modal-links").innerHTML = links.join("");
 
+  $$("[data-ai-lang]").forEach((b) => b.classList.toggle("active", b.dataset.aiLang === state.aiLang));
   $("#ai-summary-modal").classList.remove("hidden");
   fetchAndRenderAiSummary(item, state.aiLang);
 }
@@ -274,11 +277,11 @@ function closeAiModal() {
 }
 
 async function fetchAndRenderAiSummary(item, lang) {
-  $("#ai-engine-label").textContent = "Summarizing...";
+  $("#ai-engine-label").textContent = lang === "it" ? "Traduzione e sintesi in corso..." : "Summarizing...";
   $("#ai-summary-body").innerHTML = `
     <div class="ai-loading">
       <div class="spinner"></div>
-      <div>Extracting study overview and main conclusions...</div>
+      <div>${lang === "it" ? "Sto preparando il riassunto completo in italiano (contesto, metodo, risultati e conclusioni)..." : "Building complete 5-section clinical summary..."}</div>
     </div>
   `;
 
@@ -296,13 +299,26 @@ async function fetchAndRenderAiSummary(item, lang) {
         subspecialty: item.subspecialty || "",
         authors: item.authors || "",
         year_or_date: String(item.published_date || item.year || ""),
+        pmid: String(item.pmid || ""),
+        doi: String(item.doi || ""),
         lang,
       }),
     });
     const data = await res.json();
     state.aiLastSummary = data;
 
-    $("#ai-engine-label").textContent = data.engine || "Summary";
+    $("#ai-engine-label").textContent = data.engine || "Sintesi AI";
+
+    // Show translated title in Italian when available
+    if (lang === "it" && data.translated_title && data.translated_title.toLowerCase() !== (item.title || "").toLowerCase()) {
+      $("#ai-modal-article-title").textContent = data.translated_title;
+      const origEl = $("#ai-modal-original-title");
+      origEl.textContent = `Titolo originale: ${item.title}`;
+      origEl.classList.remove("hidden");
+    } else {
+      $("#ai-modal-article-title").textContent = item.title || "";
+      $("#ai-modal-original-title").classList.add("hidden");
+    }
 
     const metricsHtml = (data.metrics_detected || []).length
       ? `<div class="ai-metrics-row">${data.metrics_detected
@@ -313,17 +329,25 @@ async function fetchAndRenderAiSummary(item, lang) {
     const labels =
       lang === "it"
         ? {
-            about: "Di cosa parla lo studio",
-            conclusions: "Conclusioni Principali",
-            results: "Risultati Chiave",
-            raw: "Mostra abstract originale",
+            bg: "1. Contesto e Obiettivo",
+            methods: "2. Popolazione e Metodo",
+            results: "3. Risultati Principali",
+            conclusions: "4. Conclusioni dello Studio",
+            takehome: "5. Impatto Pratico per il Neurochirurgo",
+            raw: "Mostra abstract originale (EN)",
+            hideRaw: "Nascondi abstract originale",
           }
         : {
-            about: "What This Study Is About",
-            conclusions: "Main Conclusions",
-            results: "Key Results",
+            bg: "1. Background & Objective",
+            methods: "2. Cohort & Methods",
+            results: "3. Key Results",
+            conclusions: "4. Main Conclusions",
+            takehome: "5. Clinical Take-Home",
             raw: "Show original abstract",
+            hideRaw: "Hide original abstract",
           };
+
+    const fullAbstract = data.hydrated_abstract || rawAbstract;
 
     const resultsBlock =
       data.key_results && data.key_results.length
@@ -337,26 +361,36 @@ async function fetchAndRenderAiSummary(item, lang) {
         `
         : "";
 
-    const rawAbstractBlock = rawAbstract
+    const rawAbstractBlock = fullAbstract
       ? `
-        <div style="margin-top:0.85rem;">
+        <div style="margin-top:0.8rem;">
           <button class="link-btn" id="toggle-raw-abstract-btn">${labels.raw}</button>
-          <div class="ai-raw-abstract hidden" id="ai-raw-abstract-box">${escapeHtml(rawAbstract)}</div>
+          <div class="ai-raw-abstract hidden" id="ai-raw-abstract-box">${escapeHtml(fullAbstract)}</div>
         </div>
       `
       : "";
 
     $("#ai-summary-body").innerHTML = `
       ${metricsHtml}
-      <div class="ai-block">
-        <div class="ai-block-label">${labels.about}</div>
-        <p>${escapeHtml(data.what_it_is_about)}</p>
+      <div class="ai-grid-two">
+        <div class="ai-block">
+          <div class="ai-block-label">${labels.bg}</div>
+          <p>${escapeHtml(data.background_objective)}</p>
+        </div>
+        <div class="ai-block">
+          <div class="ai-block-label">${labels.methods}</div>
+          <p>${escapeHtml(data.methods_cohort)}</p>
+        </div>
       </div>
+      ${resultsBlock}
       <div class="ai-block ai-block-conclusions">
         <div class="ai-block-label">${labels.conclusions}</div>
         <p>${escapeHtml(data.main_conclusions)}</p>
       </div>
-      ${resultsBlock}
+      <div class="ai-block">
+        <div class="ai-block-label">${labels.takehome}</div>
+        <p>${escapeHtml(data.clinical_takehome)}</p>
+      </div>
       ${rawAbstractBlock}
     `;
 
@@ -365,11 +399,11 @@ async function fetchAndRenderAiSummary(item, lang) {
       toggleRaw.addEventListener("click", () => {
         const box = $("#ai-raw-abstract-box");
         const isHidden = box.classList.toggle("hidden");
-        toggleRaw.textContent = isHidden ? labels.raw : lang === "it" ? "Nascondi abstract" : "Hide abstract";
+        toggleRaw.textContent = isHidden ? labels.raw : labels.hideRaw;
       });
     }
   } catch {
-    $("#ai-summary-body").innerHTML = `<div class="empty-state">Unable to generate summary right now.</div>`;
+    $("#ai-summary-body").innerHTML = `<div class="empty-state">Impossibile generare il riassunto in questo momento.</div>`;
   }
 }
 
@@ -377,14 +411,16 @@ function copyAiSummary() {
   if (!state.aiItem || !state.aiLastSummary) return;
   const s = state.aiLastSummary;
   const text = [
-    `${state.aiItem.title} (${state.aiItem.journal})`,
+    `${s.translated_title || state.aiItem.title} (${state.aiItem.journal})`,
     "",
-    `What This Study Is About: ${s.what_it_is_about}`,
+    `Contesto e Obiettivo: ${s.background_objective}`,
+    `Popolazione e Metodo: ${s.methods_cohort}`,
+    ...(s.key_results && s.key_results.length ? ["", "Risultati Principali:", ...s.key_results.map((r) => `- ${r}`)] : []),
     "",
-    `Main Conclusions: ${s.main_conclusions}`,
-    ...(s.key_results && s.key_results.length ? ["", "Key Results:", ...s.key_results.map((r) => `- ${r}`)] : []),
+    `Conclusioni: ${s.main_conclusions}`,
+    `Impatto Clinico: ${s.clinical_takehome}`,
   ].join("\n");
-  navigator.clipboard.writeText(text).then(() => showToast("Summary copied."));
+  navigator.clipboard.writeText(text).then(() => showToast("Riassunto copiato negli appunti."));
 }
 
 /* ---------------- Metadata & Morning Briefing ---------------- */
@@ -393,21 +429,21 @@ async function loadMeta() {
     const res = await fetch("/api/meta");
     const meta = await res.json();
     const dt = new Date(meta.edition_date + "T07:00:00");
-    $("#edition-date-label").textContent = dt.toLocaleDateString("en-US", {
+    $("#edition-date-label").textContent = dt.toLocaleDateString("it-IT", {
       weekday: "long",
-      month: "long",
       day: "numeric",
+      month: "long",
     });
-    $("#last-sync-label").textContent = `${meta.total_articles} papers indexed`;
+    $("#last-sync-label").textContent = `${meta.total_articles} articoli indicizzati`;
   } catch {
-    $("#edition-date-label").textContent = "Morning Edition";
+    $("#edition-date-label").textContent = "Edizione del Mattino";
   }
 }
 
 async function loadBriefing() {
   const feedEl = $("#briefing-feed");
   const heroEl = $("#top-story-container");
-  feedEl.innerHTML = `<div class="empty-state">Loading publications...</div>`;
+  feedEl.innerHTML = `<div class="empty-state">Caricamento pubblicazioni neurochirurgiche...</div>`;
 
   const params = new URLSearchParams({
     window: state.window,
@@ -426,29 +462,29 @@ async function loadBriefing() {
 
     const notice = $("#briefing-notice");
     if (data.fallback_note) {
-      notice.textContent = data.fallback_note;
+      notice.textContent = "Nel fine settimana o nei festivi l'indicizzazione PubMed è più ridotta: mostro le pubblicazioni più rilevanti degli ultimi 7 giorni.";
       notice.classList.remove("hidden");
     } else {
       notice.classList.add("hidden");
     }
 
-    $("#briefing-count-label").textContent = `${data.total} papers`;
+    $("#briefing-count-label").textContent = `${data.total} articoli`;
 
     if (!data.top_story) {
       heroEl.innerHTML = "";
-      feedEl.innerHTML = `<div class="empty-state">No publications matched these filters. Try widening the time range.</div>`;
+      feedEl.innerHTML = `<div class="empty-state">Nessun articolo trovato con questi filtri. Prova ad ampliare l'intervallo temporale.</div>`;
       return;
     }
 
-    heroEl.innerHTML = renderTopStory(data.top_story);
+    heroEl.innerHTML = renderHeroCover(data.top_story);
     feedEl.innerHTML = data.articles.length
       ? data.articles.map((art) => renderArticleCard(art)).join("")
-      : `<div class="empty-state">Only the featured paper matched these filters.</div>`;
+      : `<div class="empty-state">Solo l'articolo in copertina corrisponde a questi filtri.</div>`;
 
     bindCardActions(heroEl);
     bindCardActions(feedEl);
   } catch {
-    feedEl.innerHTML = `<div class="empty-state">Unable to load briefing.</div>`;
+    feedEl.innerHTML = `<div class="empty-state">Impossibile caricare il briefing.</div>`;
   }
 }
 
@@ -460,9 +496,10 @@ function renderSubspecialtyPills(counts) {
     .map((sub) => {
       const cnt = sub === "All" ? totalAll : counts[sub] || 0;
       const active = state.subspecialty === sub ? "active" : "";
+      const label = sub === "All" ? "Tutte" : sub;
       return `
         <button class="pill ${active}" data-sub="${escapeHtml(sub)}">
-          <span>${escapeHtml(sub)}</span>
+          <span>${escapeHtml(label)}</span>
           <span class="pill-count">${cnt}</span>
         </button>
       `;
@@ -477,34 +514,51 @@ function renderSubspecialtyPills(counts) {
   });
 }
 
-function renderTopStory(art) {
+function renderHeroCover(art) {
   const saved = Boolean(state.bookmarks[art.item_key]);
   return `
-    <article class="top-story-card" data-key="${escapeHtml(art.item_key)}">
-      <div class="card-kicker">
-        <span>Featured &middot; ${escapeHtml(art.subspecialty)}</span>
-        <span class="kicker-muted">&middot; ${escapeHtml(art.study_type)}</span>
-        ${art.is_open_access ? `<span class="kicker-muted">&middot; Open Access</span>` : ""}
-      </div>
-      <h2 class="top-story-title" data-open-ai="${escapeHtml(art.item_key)}">${escapeHtml(art.title)}</h2>
-      <p class="top-story-excerpt">${escapeHtml(art.takeaway || art.abstract.slice(0, 260))}</p>
-      <div class="article-meta" style="margin-bottom: 1.2rem;">
-        <span class="journal-name">${escapeHtml(art.journal)}</span>
-        <span>&middot;</span>
-        <span>${formatDate(art.published_date)}</span>
-        ${art.authors ? `<span>&middot;</span><span>${escapeHtml(art.authors)}</span>` : ""}
-      </div>
-      <div class="card-footer">
-        <div class="card-links">
-          <button class="btn-ai" data-open-ai="${escapeHtml(art.item_key)}">&#10022; Summarize</button>
-          ${art.pubmed_url ? `<a class="ext-link" href="${escapeHtml(art.pubmed_url)}" target="_blank" rel="noopener">PubMed &nearr;</a>` : ""}
-          ${art.doi_url ? `<a class="ext-link" href="${escapeHtml(art.doi_url)}" target="_blank" rel="noopener">DOI &nearr;</a>` : ""}
-          ${art.oa_url ? `<a class="ext-link" href="${escapeHtml(art.oa_url)}" target="_blank" rel="noopener">Full Text &nearr;</a>` : ""}
+    <article class="hero-cover" data-key="${escapeHtml(art.item_key)}">
+      <div class="hero-main">
+        <div>
+          <div class="card-kicker">
+            <span>In Copertina &middot; ${escapeHtml(art.subspecialty)}</span>
+            <span class="kicker-muted">&middot; ${escapeHtml(art.study_type)}</span>
+          </div>
+          <h2 class="hero-title" data-open-ai="${escapeHtml(art.item_key)}">${escapeHtml(art.title)}</h2>
+          <p class="hero-excerpt">${escapeHtml(art.takeaway || art.abstract.slice(0, 290))}</p>
         </div>
-        <button class="save-btn ${saved ? "saved" : ""}" data-save-item="${escapeHtml(art.item_key)}">
-          ${saved ? "Saved" : "Save"}
-        </button>
+        <div class="card-footer">
+          <div class="card-links">
+            <button class="btn-ai" data-open-ai="${escapeHtml(art.item_key)}">&#10022; Riassunto AI Completo</button>
+            ${art.pubmed_url ? `<a class="ext-link" href="${escapeHtml(art.pubmed_url)}" target="_blank" rel="noopener">PubMed &nearr;</a>` : ""}
+            ${art.doi_url ? `<a class="ext-link" href="${escapeHtml(art.doi_url)}" target="_blank" rel="noopener">DOI &nearr;</a>` : ""}
+            ${art.oa_url ? `<a class="ext-link" href="${escapeHtml(art.oa_url)}" target="_blank" rel="noopener">Testo Completo &nearr;</a>` : ""}
+          </div>
+          <button class="save-btn ${saved ? "saved" : ""}" data-save-item="${escapeHtml(art.item_key)}">
+            ${saved ? "Salvato" : "Salva"}
+          </button>
+        </div>
       </div>
+
+      <aside class="hero-aside">
+        <div>
+          <div class="aside-label">Relevance Score</div>
+          <div class="aside-score">${Math.round(art.relevance_score)}<span style="font-size:0.9rem;color:var(--text-muted);">/100</span></div>
+        </div>
+        <div>
+          <div class="aside-label">Rivista</div>
+          <div class="aside-val">${escapeHtml(art.journal)}</div>
+        </div>
+        <div>
+          <div class="aside-label">Data &amp; Livello</div>
+          <div class="aside-val">${formatDate(art.published_date)} &middot; ${escapeHtml(art.study_type)}</div>
+        </div>
+        ${
+          art.authors
+            ? `<div><div class="aside-label">Autori</div><div class="article-meta">${escapeHtml(art.authors)}</div></div>`
+            : ""
+        }
+      </aside>
     </article>
   `;
 }
@@ -517,24 +571,25 @@ function renderArticleCard(art) {
         <div class="card-kicker">
           <span>${escapeHtml(art.subspecialty)}</span>
           <span class="kicker-muted">&middot; ${escapeHtml(art.study_type)}</span>
+          ${art.is_open_access ? `<span class="kicker-muted">&middot; Open Access</span>` : ""}
         </div>
         <h3 class="article-title" data-open-ai="${escapeHtml(art.item_key)}">${escapeHtml(art.title)}</h3>
-        <p class="card-excerpt">${escapeHtml(art.takeaway || art.abstract.slice(0, 210))}</p>
+        <p class="card-excerpt">${escapeHtml(art.takeaway || art.abstract.slice(0, 220))}</p>
       </div>
       <div>
-        <div class="article-meta" style="margin-bottom: 0.85rem;">
+        <div class="article-meta" style="margin-bottom: 0.9rem;">
           <span class="journal-name">${escapeHtml(art.journal)}</span>
           <span>&middot;</span>
           <span>${formatDate(art.published_date)}</span>
         </div>
         <div class="card-footer">
           <div class="card-links">
-            <button class="btn-ai" data-open-ai="${escapeHtml(art.item_key)}">&#10022; Summarize</button>
+            <button class="btn-ai" data-open-ai="${escapeHtml(art.item_key)}">&#10022; Riassunto AI</button>
             ${art.pubmed_url ? `<a class="ext-link" href="${escapeHtml(art.pubmed_url)}" target="_blank" rel="noopener">PubMed &nearr;</a>` : ""}
             ${art.doi_url ? `<a class="ext-link" href="${escapeHtml(art.doi_url)}" target="_blank" rel="noopener">DOI &nearr;</a>` : ""}
           </div>
           <button class="save-btn ${saved ? "saved" : ""}" data-save-item="${escapeHtml(art.item_key)}">
-            ${saved ? "Saved" : "Save"}
+            ${saved ? "Salvato" : "Salva"}
           </button>
         </div>
       </div>
@@ -576,7 +631,7 @@ async function loadLandmarks() {
   state.landmarkLoaded = true;
   const listEl = $("#landmark-results");
   const tlWrap = $("#landmark-timeline-wrap");
-  listEl.innerHTML = `<div class="empty-state">Searching OpenAlex &amp; PubMed...</div>`;
+  listEl.innerHTML = `<div class="empty-state">Ricerca su OpenAlex e PubMed in corso...</div>`;
 
   const params = new URLSearchParams({
     topic: state.landmarkTopic,
@@ -591,8 +646,8 @@ async function loadLandmarks() {
 
     $("#landmark-mode-label").textContent =
       data.mode === "curated_classics"
-        ? `${data.total} Foundational Classics`
-        : `${data.total} papers for "${data.topic}"`;
+        ? `${data.total} Classici Fondamentali`
+        : `${data.total} articoli per "${data.topic}"`;
 
     if (data.timeline && data.timeline.length > 0) {
       tlWrap.classList.remove("hidden");
@@ -602,7 +657,7 @@ async function loadLandmarks() {
           <div class="timeline-node">
             <div class="timeline-year">${node.year}</div>
             <div class="timeline-node-title">${escapeHtml(node.short_title)}</div>
-            <div class="timeline-cites">${Number(node.citations).toLocaleString()} citations</div>
+            <div class="timeline-cites">${Number(node.citations).toLocaleString("it-IT")} citazioni</div>
           </div>
         `
         )
@@ -612,7 +667,7 @@ async function loadLandmarks() {
     }
 
     if (!data.papers || !data.papers.length) {
-      listEl.innerHTML = `<div class="empty-state">No landmark papers matched this query.</div>`;
+      listEl.innerHTML = `<div class="empty-state">Nessun articolo landmark trovato per questa ricerca.</div>`;
       return;
     }
 
@@ -626,16 +681,16 @@ async function loadLandmarks() {
           <article class="landmark-card" data-key="${escapeHtml(key)}">
             <div class="citation-box">
               <div class="citation-num">${formatCompactNumber(p.citations)}</div>
-              <div class="citation-lbl">Citations</div>
+              <div class="citation-lbl">Citazioni</div>
               <div class="citation-year">${p.year}</div>
-              <div class="citation-lbl">${p.citations_per_year}/yr</div>
+              <div class="citation-lbl">${p.citations_per_year}/anno</div>
             </div>
             <div>
               <div class="card-kicker">
-                <span>${p.is_curated_classic ? "Classic" : "Landmark"} &middot; ${escapeHtml(p.subspecialty)}</span>
+                <span>${p.is_curated_classic ? "Classico" : "Landmark"} &middot; ${escapeHtml(p.subspecialty)}</span>
                 <span class="kicker-muted">&middot; ${escapeHtml(p.category)}</span>
               </div>
-              <h3 class="article-title" style="font-size:1.18rem;" data-open-ai="${escapeHtml(key)}">${escapeHtml(p.title)}</h3>
+              <h3 class="article-title" style="font-size:1.25rem;" data-open-ai="${escapeHtml(key)}">${escapeHtml(p.title)}</h3>
               ${p.landmark_note ? `<p class="card-excerpt" style="margin-bottom:0.75rem;-webkit-line-clamp:3;">${escapeHtml(p.landmark_note)}</p>` : ""}
               <div class="article-meta" style="margin-bottom:0.9rem;">
                 <span class="journal-name">${escapeHtml(p.journal)}</span>
@@ -645,13 +700,13 @@ async function loadLandmarks() {
               </div>
               <div class="card-footer">
                 <div class="card-links">
-                  <button class="btn-ai" data-open-ai="${escapeHtml(key)}">&#10022; Summarize</button>
+                  <button class="btn-ai" data-open-ai="${escapeHtml(key)}">&#10022; Riassunto AI</button>
                   ${p.pubmed_url ? `<a class="ext-link" href="${escapeHtml(p.pubmed_url)}" target="_blank" rel="noopener">PubMed &nearr;</a>` : ""}
                   ${p.doi_url ? `<a class="ext-link" href="${escapeHtml(p.doi_url)}" target="_blank" rel="noopener">DOI &nearr;</a>` : ""}
                   ${p.oa_url ? `<a class="ext-link" href="${escapeHtml(p.oa_url)}" target="_blank" rel="noopener">Open Access &nearr;</a>` : ""}
                 </div>
                 <button class="save-btn ${saved ? "saved" : ""}" data-save-item="${escapeHtml(key)}">
-                  ${saved ? "Saved" : "Save"}
+                  ${saved ? "Salvato" : "Salva"}
                 </button>
               </div>
             </div>
@@ -662,7 +717,7 @@ async function loadLandmarks() {
 
     bindCardActions(listEl, lookup);
   } catch {
-    listEl.innerHTML = `<div class="empty-state">Unable to search Landmark Archive.</div>`;
+    listEl.innerHTML = `<div class="empty-state">Impossibile interrogare l'Archivio Landmark.</div>`;
   }
 }
 
@@ -695,18 +750,18 @@ async function toggleBookmark(key, payload, btnEl) {
     delete state.bookmarks[key];
     if (btnEl) {
       btnEl.classList.remove("saved");
-      btnEl.textContent = "Save";
+      btnEl.textContent = "Salva";
     }
     if (state.user) {
       await fetch(`/api/library/bookmarks/${encodeURIComponent(key)}`, { method: "DELETE" }).catch(() => {});
     }
-    showToast("Removed from Library.");
+    showToast("Rimosso dalla Libreria.");
   } else {
-    const col = state.activeCollection !== "All" ? state.activeCollection : state.collections[0] || "Saved Reading";
+    const col = state.activeCollection !== "All" ? state.activeCollection : state.collections[0] || "Da Leggere";
     state.bookmarks[key] = { item_key: key, collection_name: col, payload };
     if (btnEl) {
       btnEl.classList.add("saved");
-      btnEl.textContent = "Saved";
+      btnEl.textContent = "Salvato";
     }
     if (state.user) {
       await fetch("/api/library/bookmarks", {
@@ -715,7 +770,7 @@ async function toggleBookmark(key, payload, btnEl) {
         body: JSON.stringify({ item_key: key, collection_name: col, payload }),
       }).catch(() => {});
     }
-    showToast(`Saved to ${col}.`);
+    showToast(`Salvato in "${col}".`);
   }
   persistLocalLibrary();
   if (state.activeTab === "library") renderLibrary();
@@ -739,7 +794,7 @@ async function addCollection() {
   input.value = "";
   state.activeCollection = name;
   renderLibrary();
-  showToast(`Collection "${name}" created.`);
+  showToast(`Raccolta "${name}" creata.`);
 }
 
 function renderLibrary() {
@@ -751,7 +806,8 @@ function renderLibrary() {
     .map((c) => {
       const cnt = c === "All" ? allItems.length : allItems.filter((b) => b.collection_name === c).length;
       const active = state.activeCollection === c ? "active" : "";
-      return `<button class="pill ${active}" data-col="${escapeHtml(c)}"><span>${escapeHtml(c)}</span><span class="pill-count">${cnt}</span></button>`;
+      const label = c === "All" ? "Tutti" : c;
+      return `<button class="pill ${active}" data-col="${escapeHtml(c)}"><span>${escapeHtml(label)}</span><span class="pill-count">${cnt}</span></button>`;
     })
     .join("");
 
@@ -769,7 +825,7 @@ function renderLibrary() {
 
   const listEl = $("#library-list");
   if (!filtered.length) {
-    listEl.innerHTML = `<div class="empty-state">No saved papers yet. Click Save on any article to build your reading list.</div>`;
+    listEl.innerHTML = `<div class="empty-state">Nessun articolo salvato. Clicca <em>Salva</em> su qualsiasi articolo per creare la tua libreria.</div>`;
     return;
   }
 
@@ -786,7 +842,7 @@ function renderLibrary() {
               <span>${escapeHtml(bm.collection_name)}</span>
               ${p.subspecialty ? `<span class="kicker-muted">&middot; ${escapeHtml(p.subspecialty)}</span>` : ""}
             </div>
-            <h3 class="article-title" data-open-ai="${escapeHtml(bm.item_key)}">${escapeHtml(p.title || "Untitled")}</h3>
+            <h3 class="article-title" data-open-ai="${escapeHtml(bm.item_key)}">${escapeHtml(p.title || "Senza titolo")}</h3>
             <div class="article-meta">
               <span class="journal-name">${escapeHtml(p.journal || "")}</span>
               ${yearOrDate ? `<span>&middot;</span><span>${escapeHtml(String(yearOrDate))}</span>` : ""}
@@ -794,14 +850,14 @@ function renderLibrary() {
           </div>
           <div class="card-footer">
             <div class="card-links">
-              <button class="btn-ai" data-open-ai="${escapeHtml(bm.item_key)}">&#10022; Summarize</button>
+              <button class="btn-ai" data-open-ai="${escapeHtml(bm.item_key)}">&#10022; Riassunto AI</button>
               <select class="select-input" style="padding:0.25rem 0.5rem;font-size:0.74rem;" data-move-key="${escapeHtml(bm.item_key)}">
                 ${state.collections
                   .map((c) => `<option value="${escapeHtml(c)}" ${c === bm.collection_name ? "selected" : ""}>${escapeHtml(c)}</option>`)
                   .join("")}
               </select>
             </div>
-            <button class="save-btn saved" data-save-item="${escapeHtml(bm.item_key)}">Remove</button>
+            <button class="save-btn saved" data-save-item="${escapeHtml(bm.item_key)}">Rimuovi</button>
           </div>
         </article>
       `;
@@ -830,27 +886,27 @@ function renderLibrary() {
 
 function exportBibtex() {
   const items = Object.values(state.bookmarks);
-  if (!items.length) return showToast("Save at least one paper first.");
+  if (!items.length) return showToast("Salva prima almeno un articolo.");
   const bib = items
     .map((bm, i) => {
       const p = bm.payload || {};
       const year = p.year || (p.published_date ? p.published_date.slice(0, 4) : "2026");
-      return `@article{nsgyhub_${year}_${i + 1},\n  title = {${p.title || ""}},\n  author = {${p.authors || ""}},\n  journal = {${p.journal || ""}},\n  year = {${year}},\n  doi = {${p.doi || ""}}\n}`;
+      return `@article{girosulcale_${year}_${i + 1},\n  title = {${p.title || ""}},\n  author = {${p.authors || ""}},\n  journal = {${p.journal || ""}},\n  year = {${year}},\n  doi = {${p.doi || ""}}\n}`;
     })
     .join("\n\n");
   const blob = new Blob([bib], { type: "application/x-bibtex;charset=utf-8" });
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
-  a.download = "neurosurgery-hub-library.bib";
+  a.download = "caffe-e-giro-sulcale-libreria.bib";
   a.click();
   URL.revokeObjectURL(url);
-  showToast("Exported BibTeX.");
+  showToast("File BibTeX esportato.");
 }
 
 function copyAmaCitations() {
   const items = Object.values(state.bookmarks);
-  if (!items.length) return showToast("Save at least one paper first.");
+  if (!items.length) return showToast("Salva prima almeno un articolo.");
   const ama = items
     .map((bm, i) => {
       const p = bm.payload || {};
@@ -858,7 +914,7 @@ function copyAmaCitations() {
       return `${i + 1}. ${p.authors || "Authors"}. ${p.title || ""}. ${p.journal || ""}. ${year}.${p.doi ? ` doi:${p.doi}` : ""}`;
     })
     .join("\n");
-  navigator.clipboard.writeText(ama).then(() => showToast("Copied AMA citations."));
+  navigator.clipboard.writeText(ama).then(() => showToast("Citazioni AMA copiate."));
 }
 
 /* ---------------- Daily 07:00 Digest ---------------- */
@@ -888,13 +944,13 @@ async function subscribeDigest(e) {
       body: JSON.stringify({ email, full_name, subspecialties }),
     });
     const data = await res.json();
-    if (!res.ok) throw new Error(data.detail || "Subscription failed");
+    if (!res.ok) throw new Error(data.detail || "Errore iscrizione");
     feedback.textContent =
       data.delivery_mode === "resend_live"
-        ? `Subscribed ${data.email}. Next briefing arrives at 07:00 CET.`
-        : `Saved for ${data.email} (07:00 CET). Add RESEND_API_KEY in .env to enable live email dispatch.`;
+        ? `Iscritto ${data.email}! Il prossimo briefing arriverà alle 07:00.`
+        : `Iscrizione salvata per ${data.email} (07:00 CET). Aggiungi RESEND_API_KEY su Render per l'invio email reale.`;
     feedback.classList.remove("hidden");
-    showToast("Digest subscription saved.");
+    showToast("Iscrizione al Digest salvata.");
   } catch (err) {
     feedback.textContent = err.message;
     feedback.classList.remove("hidden");
@@ -919,11 +975,11 @@ function setUser(user) {
     $("#auth-open-btn").classList.add("hidden");
     $("#user-pill").classList.remove("hidden");
     $("#user-pill-name").textContent = user.full_name || user.email;
-    $("#library-sync-subtitle").textContent = `Signed in as ${user.email}. Your collections are synced.`;
+    $("#library-sync-subtitle").textContent = `Connesso come ${user.email}. Le raccolte sono sincronizzate.`;
   } else {
     $("#auth-open-btn").classList.remove("hidden");
     $("#user-pill").classList.add("hidden");
-    $("#library-sync-subtitle").textContent = "Saved locally in your browser. Sign in optionally to sync collections across devices.";
+    $("#library-sync-subtitle").textContent = "Gli articoli salvati restano nel tuo browser. Accedi opzionalmente per sincronizzare le raccolte.";
   }
 }
 
@@ -957,7 +1013,7 @@ function setAuthMode(mode) {
   state.authMode = mode;
   $$(".auth-tab").forEach((t) => t.classList.toggle("active", t.dataset.authMode === mode));
   $("#auth-name-group").classList.toggle("hidden", mode !== "register");
-  $("#auth-submit-btn").textContent = mode === "register" ? "Create Account" : "Sign In";
+  $("#auth-submit-btn").textContent = mode === "register" ? "Crea Account" : "Accedi";
 }
 
 async function submitAuthForm(e) {
@@ -978,11 +1034,11 @@ async function submitAuthForm(e) {
       body: JSON.stringify(body),
     });
     const data = await res.json();
-    if (!res.ok) throw new Error(data.detail || "Authentication failed");
+    if (!res.ok) throw new Error(data.detail || "Autenticazione fallita");
     setUser(data.user);
     closeAuthModal();
     await syncServerLibrary();
-    showToast(`Signed in as ${data.user.full_name || data.user.email}.`);
+    showToast(`Benvenuto, ${data.user.full_name || data.user.email}.`);
   } catch (err) {
     errEl.textContent = err.message;
     errEl.classList.remove("hidden");
@@ -992,7 +1048,7 @@ async function submitAuthForm(e) {
 async function logout() {
   await fetch("/api/auth/logout", { method: "POST" }).catch(() => {});
   setUser(null);
-  showToast("Signed out.");
+  showToast("Disconnesso.");
 }
 
 /* ---------------- Utilities ---------------- */
@@ -1009,7 +1065,7 @@ function formatDate(iso) {
   if (!iso) return "";
   try {
     const d = new Date(iso + "T00:00:00");
-    return d.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+    return d.toLocaleDateString("it-IT", { day: "numeric", month: "short", year: "numeric" });
   } catch {
     return iso;
   }
